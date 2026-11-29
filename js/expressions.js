@@ -149,7 +149,13 @@ export function updateMissingBtn(){
   const missing=p?p.expressions.filter(e=>!state.images.some(i=>i.exprId===e.id)).length:0;
   btn.textContent=missing?`▶ 未生成の表情のみ (${missing})`:'▶ 未生成の表情のみ';
   btn.disabled=missing===0;
+  const btnU=$('#btnGenUnadopted');if(!btnU)return;
+  const unadopted=p?unadoptedExprs(p).length:0;
+  btnU.textContent=unadopted?`▶ 採用なしの表情のみ (${unadopted})`:'▶ 採用なしの表情のみ';
+  btnU.disabled=unadopted===0;
 }
+// Expressions with no adopted image yet (no images at all, or only held / unmarked ones)
+function unadoptedExprs(p){return p.expressions.filter(e=>!state.images.some(i=>i.exprId===e.id&&i.adopted));}
 export function setAllSelection(on){
   const p=state.project;if(!p)return;
   state.selectedExprs.clear();
@@ -314,6 +320,13 @@ $('#btnGenMissing').onclick=()=>{
   if(!missing.length){toast('すべての表情に画像があります','ok');return;}
   enqueue(missing.map(e=>e.id));
   toast(`未生成の表情 ${missing.length} 件を生成します`,'ok');
+};
+$('#btnGenUnadopted').onclick=()=>{
+  const p=state.project;if(!p)return;
+  const targets=unadoptedExprs(p);
+  if(!targets.length){toast('すべての表情に採用済みの画像があります','ok');return;}
+  enqueue(targets.map(e=>e.id));
+  toast(`採用なしの表情 ${targets.length} 件を生成します`,'ok');
 };
 $('#btnGenAll').onclick=()=>enqueue(state.project.expressions.map(e=>e.id));
 $('#btnExportSet').onclick=()=>{const p=state.project;download(new Blob([JSON.stringify({type:'nai-sprite-expressions',name:p.name,expressions:p.expressions.map(serializeExpr)},null,2)],{type:'application/json'}),sanitize(p.name)+'_expressions.json');};
