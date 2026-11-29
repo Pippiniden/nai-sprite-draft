@@ -1,6 +1,7 @@
 import { deleteProjectData, idb, writeProject } from './db.js';
 import { renderExpressions } from './expressions.js';
 import { deleteImage } from './images.js';
+import { copyParts, renderSplitPrompt } from './promptsplit.js';
 import { refreshPreciseRefPadding, renderRefCards } from './refs.js';
 import { renderSettings, updateNamingPreview } from './settings.js';
 import { curChar, ensureCharacters, ensureExprNeg, ensureRefArrays, ensureSettings, newProject, refreshImageScope, saveProject, state } from './state.js';
@@ -19,7 +20,7 @@ export function renderCharSelect(){
   const sel=$('#selChar');
   sel.innerHTML=p.characters.map(c=>`<option value="${c.id}" ${c.id===p.currentCharId?'selected':''}>${esc(c.name)}</option>`).join('');
   const ch=curChar(p);
-  $('#txtChar').value=ch.prompt||'';
+  renderSplitPrompt($('#charParts'),{get:()=>curChar(state.project),strKey:'prompt',partsKey:'promptParts',rows:4,placeholder:'髪・目・服装などキャラ固有情報'});
   $('#txtCharNeg').value=ch.neg||'';
   $('#inpCharExportName').value=ch.exportName||'';
   const showExport=p.settings.namingEnabled;
@@ -44,7 +45,7 @@ $('#btnRenameChar').onclick=()=>{
 };
 $('#btnDupChar').onclick=()=>{
   const src=curChar(state.project);
-  const ch={id:uid(),name:src.name+' (コピー)',prompt:src.prompt,exportName:src.exportName,neg:src.neg||''};
+  const ch={id:uid(),name:src.name+' (コピー)',prompt:src.prompt,promptParts:copyParts(src.promptParts),exportName:src.exportName,neg:src.neg||''};
   state.project.characters.push(ch);state.project.currentCharId=ch.id;
   refreshImageScope();
   saveProject();renderCharSelect();updateNamingPreview();renderExpressions();toast('キャラクターを複製しました（生成済みの画像は引き継がれません）','ok');
@@ -111,7 +112,7 @@ $('#btnDelProject').onclick=async()=>{
 $('#btnBackup').onclick=()=>{
   if(!state.project)return;const p=state.project;
   ensureCharacters(p);
-  const data={type:'nai-sprite-backup',version:4,name:p.name,basePrompt:p.basePrompt,negPrompt:p.negPrompt,characters:p.characters.map(c=>({name:c.name,prompt:c.prompt,exportName:c.exportName||'',neg:c.neg||''})),settings:p.settings,vibes:p.vibes.map(v=>({id:v.id,base64:v.base64,infoExtracted:v.infoExtracted,strength:v.strength,encoded:v.encoded||{}})),preciseRefs:p.preciseRefs.map(r=>({id:r.id,base64:r.base64,strength:r.strength,fidelity:r.fidelity,styleAware:!!r.styleAware})),i2iImages:p.i2iImages||[],expressions:p.expressions.map(serializeExpr)};
+  const data={type:'nai-sprite-backup',version:4,name:p.name,basePrompt:p.basePrompt,basePromptParts:copyParts(p.basePromptParts),negPrompt:p.negPrompt,characters:p.characters.map(c=>({name:c.name,prompt:c.prompt,promptParts:copyParts(c.promptParts),exportName:c.exportName||'',neg:c.neg||''})),settings:p.settings,vibes:p.vibes.map(v=>({id:v.id,base64:v.base64,infoExtracted:v.infoExtracted,strength:v.strength,encoded:v.encoded||{}})),preciseRefs:p.preciseRefs.map(r=>({id:r.id,base64:r.base64,strength:r.strength,fidelity:r.fidelity,styleAware:!!r.styleAware})),i2iImages:p.i2iImages||[],expressions:p.expressions.map(serializeExpr)};
   download(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),sanitize(p.name)+'_backup.json');
   toast('バックアップを書き出しました','ok');
 };
@@ -122,9 +123,10 @@ $('#restoreFile').addEventListener('change',async e=>{
     const j=JSON.parse(await f.text());
     const p=newProject(j.name||'復元プロジェクト');
     if(j.basePrompt!==undefined)p.basePrompt=j.basePrompt;
+    if(Array.isArray(j.basePromptParts))p.basePromptParts=copyParts(j.basePromptParts);
     if(j.negPrompt!==undefined)p.negPrompt=j.negPrompt;
     if(Array.isArray(j.characters)&&j.characters.length){
-      p.characters=j.characters.map(c=>({id:uid(),name:c.name||'',prompt:c.prompt||'',exportName:c.exportName||'',neg:c.neg||''}));
+      p.characters=j.characters.map(c=>({id:uid(),name:c.name||'',prompt:c.prompt||'',promptParts:copyParts(c.promptParts),exportName:c.exportName||'',neg:c.neg||''}));
       p.currentCharId=p.characters[0].id;
     }else if(j.charPrompt!==undefined){
       p.characters=[{id:uid(),name:'キャラ1',prompt:j.charPrompt,exportName:'',neg:''}];p.currentCharId=p.characters[0].id;

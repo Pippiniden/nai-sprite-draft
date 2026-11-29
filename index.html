@@ -129,8 +129,8 @@
 
   <fieldset>
     <legend>PROMPTS</legend>
-    <div class="field"><label for="txtBase">基礎プロンプト（画風・構図など全プロジェクト共通の土台）</label>
-      <textarea id="txtBase" rows="4"></textarea></div>
+    <div class="field"><label>基礎プロンプト（画風・構図など全プロジェクト共通の土台）</label>
+      <div id="baseParts"></div></div>
     <div class="field">
       <label>キャラクター</label>
       <div class="row" style="margin:4px 0 6px">
@@ -145,8 +145,8 @@
         <input type="text" id="inpCharExportName" placeholder="Hanako" style="flex:1">
         <span class="unit">ファイル名に使われます</span>
       </div>
-      <textarea id="txtChar" rows="4" placeholder="髪・目・服装などキャラ固有情報"></textarea>
-      <p class="hint">キャラクターは複数保存でき、上のメニューで切り替えられます。「書き出し名」はカスタム命名を使うときのファイル名になります。</p>
+      <div id="charParts"></div>
+      <p class="hint">キャラクターは複数保存でき、上のメニューで切り替えられます。「書き出し名」はカスタム命名を使うときのファイル名になります。「＋ 区分を追加」でプロンプトを分けて書けます（服装違いなど）。区分ごとにオン・オフでき、送信時はオンの区分がひとつにつながります。</p>
     </div>
     <div class="field"><label for="txtCharNeg">キャラ共通ネガティブ（このキャラだけに効かせる除外指定）</label>
       <textarea id="txtCharNeg" rows="3" placeholder="horn, animal ears, ahoge"></textarea></div>

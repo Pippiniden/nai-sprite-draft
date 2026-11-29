@@ -379,3 +379,12 @@ legend{padding:0 8px;color:var(--accent);font-size:11px;letter-spacing:.18em;fon
 .layer-list .layer.hidden-layer .nm{text-decoration:line-through;opacity:.6}
 .mask-cursor.lasso{border-radius:2px;border-style:solid;background:none!important}
 .i2i-scope{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12px;color:var(--muted);cursor:pointer}
+/* split prompts */
+.psplit{display:flex;flex-direction:column;gap:6px}
+.psplit-part{display:flex;flex-direction:column;gap:3px}
+.psplit-part.off textarea{opacity:.45}
+.psplit-head{display:flex;align-items:center;gap:4px}
+.psplit-head .ps-label{flex:1;min-width:0;font-size:12px;padding:2px 6px}
+.psplit-head button{padding:1px 7px;font-size:11px;min-width:0}
+.psplit-foot{display:flex;align-items:center;gap:8px}
+.psplit-foot .ps-add{padding:2px 9px;font-size:11.5px}

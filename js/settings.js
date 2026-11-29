@@ -1,5 +1,6 @@
 import { keepAliveOff, keepAliveOn } from './keepalive.js';
 import { renderCharSelect, renderProjectSelect } from './project.js';
+import { renderSplitPrompt } from './promptsplit.js';
 import { queue } from './queue.js';
 import { renderRefCards } from './refs.js';
 import { curChar, ensureCharacters, ensureSettings, saveProject, state } from './state.js';
@@ -22,7 +23,7 @@ export function renderSettings(){
   $('#inpSeparator').value=s.namingSeparator??'_';
   $('#namingBlock').classList.toggle('off',!s.namingEnabled);
   updateNamingPreview();
-  $('#txtBase').value=p.basePrompt;$('#txtNeg').value=p.negPrompt;
+  renderBaseParts();$('#txtNeg').value=p.negPrompt;
   $('#chkCharSlot').checked=!!s.charSlot;updateCharSlotHint();
   $('#chkI2iSourceOnly').checked=s.i2iSourceOnly!==false;
   renderCharSelect();
@@ -111,8 +112,7 @@ export function buildExportName(exName,suffix){
   const base=cn?sanitize(cn):sanitize(state.project.name); // fall back only if the character is unnamed
   return base+sep+sanitize(exName)+suffix+'.png';
 }
-bind('#txtBase',t=>state.project.basePrompt=t.value);
-bind('#txtChar',t=>{const c=curChar(state.project);c.prompt=t.value;});
+export function renderBaseParts(){renderSplitPrompt($('#baseParts'),{get:()=>state.project,strKey:'basePrompt',partsKey:'basePromptParts',rows:4});}
 bind('#txtCharNeg',t=>{const c=curChar(state.project);c.neg=t.value;});
 bind('#txtNeg',t=>state.project.negPrompt=t.value);
 bind('#chkCharSlot',t=>{state.project.settings.charSlot=t.checked;updateCharSlotHint();});
