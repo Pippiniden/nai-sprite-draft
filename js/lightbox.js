@@ -18,21 +18,31 @@ export function openLightbox(imageId){
   lb.idx=lb.list.indexOf(imageId);if(lb.idx<0)lb.idx=0;
   $('#lightbox').classList.add('show');renderLightbox();
 }
-/* ↑↓ mode: 'all' visits every expression that has images; 'undecided' skips
-   expressions where something is already adopted or held. Remembered across visits. */
+/* ↑↓ mode: 'all' visits every expression that has images; 'unadopted' skips
+   expressions where something is already adopted (held-only ones are visited);
+   'undecided' skips expressions where something is adopted or held.
+   Cycles all → unadopted → undecided. Remembered across visits. */
 const EXPR_MODE_KEY='nai_lb_expr_mode';
-let exprMode=localStorage.getItem(EXPR_MODE_KEY)==='undecided'?'undecided':'all';
-const isDecided=exprId=>state.images.some(i=>i.exprId===exprId&&(i.adopted||i.held));
+const EXPR_MODES={
+  all:{label:'↕ すべての表情',msg:'↑↓ ですべての表情を巡ります',none:'ほかに表示できる表情がありません',skip:()=>false},
+  unadopted:{label:'↕ 採用なしのみ',msg:'↑↓ で採用のない表情（保留のみを含む）を巡ります',none:'採用のない表情はほかにありません',
+    skip:id=>state.images.some(i=>i.exprId===id&&i.adopted)},
+  undecided:{label:'↕ 未判定のみ',msg:'↑↓ で未判定の表情だけを巡ります',none:'未判定の表情はほかにありません',
+    skip:id=>state.images.some(i=>i.exprId===id&&(i.adopted||i.held))},
+};
+const EXPR_ORDER=['all','unadopted','undecided'];
+let exprMode=localStorage.getItem(EXPR_MODE_KEY);
+if(!EXPR_MODES[exprMode])exprMode='all';
 function renderExprMode(){
-  const b=$('#lbExprMode');const on=exprMode==='undecided';
+  const b=$('#lbExprMode');const on=exprMode!=='all';
   b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));
-  b.innerHTML=(on?'↕ 未判定のみ':'↕ すべての表情')+' <kbd>U</kbd>';
+  b.innerHTML=EXPR_MODES[exprMode].label+' <kbd>U</kbd>';
 }
 function toggleExprMode(){
-  exprMode=exprMode==='undecided'?'all':'undecided';
+  exprMode=EXPR_ORDER[(EXPR_ORDER.indexOf(exprMode)+1)%EXPR_ORDER.length];
   localStorage.setItem(EXPR_MODE_KEY,exprMode);
   renderExprMode();
-  showWrap(exprMode==='undecided'?'↑↓ で未判定の表情だけを巡ります':'↑↓ ですべての表情を巡ります');
+  showWrap(EXPR_MODES[exprMode].msg);
 }
 /* Jump to the previous / next expression that has images under the current filter. */
 export function lbGoExpr(dir){
@@ -41,13 +51,13 @@ export function lbGoExpr(dir){
   if(exprs.length<=1){showWrap('ほかに表情がありません');return;}
   const cur=exprs.findIndex(e=>e.id===lb.exprId);
   if(cur<0)return;
-  const undecided=exprMode==='undecided';
-  // in undecided mode, landing back on the current expression is not progress
-  const maxStep=undecided?exprs.length-1:exprs.length;
+  const mode=EXPR_MODES[exprMode];const filtered=exprMode!=='all';
+  // in a filtered mode, landing back on the current expression is not progress
+  const maxStep=filtered?exprs.length-1:exprs.length;
   for(let step=1;step<=maxStep;step++){
     const i=(cur+dir*step+exprs.length*step)%exprs.length;
     const ex=exprs[i];
-    if(undecided&&isDecided(ex.id))continue;      // already adopted / held — skip
+    if(mode.skip(ex.id))continue;                 // excluded by the current mode
     const list=lbBuildList(ex.id);
     if(!list.length)continue;                     // skip expressions with nothing to show
     const wrapped=dir>0?i<=cur:i>=cur;
@@ -57,7 +67,7 @@ export function lbGoExpr(dir){
     showWrap((wrapped?'↻ ':'')+`${ex.name}（${pos}・${list.length} 枚）`);
     return true;
   }
-  showWrap(undecided?'未判定の表情はほかにありません':'ほかに表示できる表情がありません');
+  showWrap(mode.none);
   return false;
 }
 export function renderLightbox(){
